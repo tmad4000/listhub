@@ -1,7 +1,7 @@
 import os
 import secrets
 
-from flask import Flask
+from flask import Flask, abort, request
 from flask_login import LoginManager
 from flask_wtf.csrf import CSRFProtect
 
@@ -43,6 +43,15 @@ def create_app():
     app.register_blueprint(api_bp)
     app.register_blueprint(views_bp)
     app.register_blueprint(git_bp)
+
+    if os.environ.get('LISTHUB_STAGING_ONLY') == '1':
+        @app.before_request
+        def staging_entry_points():
+            # Use only the staging issuer. Git hooks and shared repository writes need a separate rehearsal.
+            if request.blueprint == 'git' or request.endpoint in {
+                'auth.noos_login', 'auth.noos_callback', 'auth.login_local', 'auth.register', 'api.register_account'
+            } or request.path == '/api/v1/auth/register':
+                abort(404)
 
     # Custom error pages
     @app.errorhandler(404)

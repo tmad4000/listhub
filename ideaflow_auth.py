@@ -16,7 +16,7 @@ from db import get_db
 from models import User
 
 ideaflow_bp = Blueprint('ideaflow', __name__)
-ISSUER = 'https://id.ideaflow.app/api/auth'
+ISSUER = os.environ.get('LISTHUB_IDEAFLOW_ISSUER', 'https://id.ideaflow.app/api/auth')
 
 
 def config():
