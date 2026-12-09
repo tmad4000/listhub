@@ -10,7 +10,7 @@ import urllib.request
 
 from cryptography.fernet import Fernet
 import jwt
-from flask import abort, g, jsonify, Blueprint, current_app, flash, redirect, render_template, request, session, url_for
+from flask import has_request_context, abort, g, jsonify, Blueprint, current_app, flash, redirect, render_template, request, session, url_for
 from flask_login import current_user, login_user, logout_user
 from nanoid import generate
 from db import get_db
@@ -188,7 +188,9 @@ def exchange(code, pending, cfg):
         raise ValueError('Missing subject')
     if isinstance(claims['aud'], list) and len(claims['aud']) > 1 and claims.get('azp') != cfg['client_id']:
         raise ValueError('Authorized party mismatch')
-    return claims,tokens
+    if has_request_context():
+        g.issuer_tokens=tokens
+    return claims
 
 
 def resolve_user(claims):
@@ -259,7 +261,7 @@ def callback():
             flash('Sign-in was cancelled or unavailable.', 'error')
         return login_fallback(pending)
     try:
-        claims,tokens = exchange(request.args['code'], pending, config())
+        claims = exchange(request.args['code'], pending, config())
         if pending.get('link_user_id'):
             if not current_user.is_authenticated or current_user.id != pending['link_user_id']:
                 raise ValueError('Sign in to the original ListHub account again before linking')
@@ -278,7 +280,7 @@ def callback():
             user = current_user
         else:
             user = resolve_user(claims)
-        key=_save_binding(user,tokens,claims.get('name'))
+        key=_save_binding(user,getattr(g,'issuer_tokens',{}),claims.get('name'))
         if not key and os.environ.get('IDEAFLOW_REQUIRE_SESSION_STATUS')=='1':
             abort(503)
         _forget(session.pop('issuer_browser_key',None))
