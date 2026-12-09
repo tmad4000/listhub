@@ -39,7 +39,7 @@
                             <form method="post" action="{{ url_for('ideaflow.link') }}"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit" class="btn">Connect Ideaflow account</button></form>
                             <a href="{{ url_for('ideaflow.switch_account') }}">Switch account</a>
                             {% endif %}
-                            <a href="{{ url_for('auth.logout') }}">Sign out</a>
+                            {% if issuer_logout_marker %}<form method="post" action="/auth/ideaflow/logout"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><input type="hidden" name="session" value="{{ issuer_logout_marker }}"><button type="submit">Sign out</button><button name="scope" value="local" type="submit">Sign out of just ListHub</button></form>{% else %}<a href="{{ url_for('auth.logout') }}">Sign out</a>{% endif %}
                         </div>
                     </div>
                 {% else %}

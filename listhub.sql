@@ -81,3 +81,5 @@ BEGIN
 END $$;
 CREATE OR REPLACE TRIGGER listhub_fts_generation AFTER INSERT OR UPDATE OR DELETE OR TRUNCATE
 ON item_fts FOR EACH STATEMENT EXECUTE FUNCTION advance_fts_generation();
+
+CREATE TABLE IF NOT EXISTS issuer_browser_sessions(key_hash TEXT PRIMARY KEY,user_id TEXT NOT NULL,binding TEXT NOT NULL,expires_at BIGINT NOT NULL);
