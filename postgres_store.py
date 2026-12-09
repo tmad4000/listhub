@@ -1,5 +1,7 @@
 """Postgres connection used by the existing Flask views, API and Git projection."""
 import re
+import sqlite3
+import threading
 from pathlib import Path
 
 import psycopg2
@@ -23,6 +25,48 @@ def decode_text(value, cursor):
         return value
     return re.sub(_ESCAPE + '([' + _ESCAPE + '0])',
                   lambda match: '\0' if match[1] == '0' else _ESCAPE, value)
+
+
+class RankedRows(list):
+    def fetchall(self):
+        return self
+
+
+# Postgres owns the documents and updates the generation in the indexed write transaction.
+# The transient per-process index uses the exact release tokenizer, query grammar and rank.
+_search_lock = threading.Lock()
+_search_index = None
+_search_version = None
+
+
+def ranked_search(connection, statement, params):
+    global _search_index, _search_version
+    with connection.cursor() as cursor, _search_lock:
+        cursor.execute("SELECT generation FROM fts_generation WHERE singleton")
+        requested = cursor.fetchone()[0]
+        if _search_version != requested:
+            index = sqlite3.connect(':memory:', check_same_thread=False)
+            index.row_factory = sqlite3.Row
+            try:
+                index.execute("CREATE VIRTUAL TABLE item_fts USING fts5(title, content, tags, tokenize='porter unicode61')")
+                # The version and its rows come from one MVCC snapshot, including an empty index.
+                cursor.execute("SELECT g.generation, f.rowid, f.title, f.content, f.tags "
+                               "FROM fts_generation g LEFT JOIN item_fts f ON true WHERE g.singleton ORDER BY f.rowid")
+                current = None
+                while batch := cursor.fetchmany(512):
+                    current = batch[0][0]
+                    index.executemany("INSERT INTO item_fts(rowid,title,content,tags) VALUES(?,?,?,?)",
+                                      (tuple(r[1:]) for r in batch if r[1] is not None))
+                if current is None:
+                    raise RuntimeError('Missing search generation')
+                index.commit()
+            except BaseException:
+                index.close()
+                raise
+            if _search_index is not None:
+                _search_index.close()
+            _search_index, _search_version = index, current
+        return RankedRows(_search_index.execute(statement, params).fetchall())
 
 
 class Database:
@@ -57,9 +101,7 @@ class Database:
         sql = sql.replace("GROUP_CONCAT(tag, ' ')", "string_agg(tag, ' ')")
         sql = sql.replace('HAVING public_count > 0', "HAVING COUNT(CASE WHEN i.visibility IN ('public','public_edit') THEN 1 END) > 0")
         if 'item_fts MATCH ?' in sql:
-            query = "websearch_to_tsquery('english', ?)"
-            sql = sql.replace('bm25(item_fts, 3.0, 1.0, 2.0)', '-ts_rank_cd(document, query)')
-            sql = sql.replace('FROM item_fts WHERE item_fts MATCH ?', 'FROM item_fts CROSS JOIN '+query+' AS query WHERE document @@ query')
+            return ranked_search(self.connection, statement, params)
         cursor = self.connection.cursor()
         if params:
             sql = sql.replace('%', '%%').replace('?', '%s')

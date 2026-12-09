@@ -68,3 +68,16 @@ document tsvector GENERATED ALWAYS AS (
 );
 CREATE INDEX IF NOT EXISTS listhub_search ON item_fts USING gin(document);
 CREATE INDEX IF NOT EXISTS listhub_owner ON item(owner_id,updated_at DESC);
+
+CREATE TABLE IF NOT EXISTS fts_generation (
+  singleton boolean PRIMARY KEY CHECK (singleton), generation uuid NOT NULL
+);
+INSERT INTO fts_generation VALUES (true, gen_random_uuid()) ON CONFLICT DO NOTHING;
+CREATE OR REPLACE FUNCTION advance_fts_generation() RETURNS trigger LANGUAGE plpgsql
+SET search_path=listhub,pg_catalog AS $$
+BEGIN
+  UPDATE fts_generation SET generation=gen_random_uuid() WHERE singleton;
+  RETURN NULL;
+END $$;
+CREATE OR REPLACE TRIGGER listhub_fts_generation AFTER INSERT OR UPDATE OR DELETE OR TRUNCATE
+ON item_fts FOR EACH STATEMENT EXECUTE FUNCTION advance_fts_generation();
