@@ -4,13 +4,25 @@ import os
 DB_PATH = os.environ.get('LISTHUB_DB', os.path.join(os.path.dirname(__file__), 'listhub.db'))
 
 
+def use_postgres():
+    return os.environ.get('LISTHUB_STORE') == 'postgres'
+
+
+def connect():
+    if use_postgres():
+        from postgres_store import Database
+        return Database(os.environ['LISTHUB_DATABASE_URL'])
+    db = sqlite3.connect(DB_PATH)
+    db.row_factory = sqlite3.Row
+    db.execute("PRAGMA journal_mode=WAL")
+    db.execute("PRAGMA foreign_keys=ON")
+    return db
+
+
 def get_db():
     from flask import g
     if 'db' not in g:
-        g.db = sqlite3.connect(DB_PATH)
-        g.db.row_factory = sqlite3.Row
-        g.db.execute("PRAGMA journal_mode=WAL")
-        g.db.execute("PRAGMA foreign_keys=ON")
+        g.db = connect()
     return g.db
 
 
@@ -22,6 +34,13 @@ def close_db(e=None):
 
 
 def init_db():
+    if use_postgres():
+        connection = connect()
+        try:
+            connection.initialize()
+        finally:
+            connection.close()
+        return
     conn = sqlite3.connect(DB_PATH)
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA foreign_keys=ON")
