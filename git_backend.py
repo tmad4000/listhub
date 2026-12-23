@@ -137,6 +137,8 @@ def init_user_repo(username):
     Call this on user registration.
     Returns the repo path.
     """
+    if os.environ.get('LISTHUB_STAGING_ONLY') == '1':
+        return None
     repo = _repo_path(username)
 
     if not os.path.isdir(repo):

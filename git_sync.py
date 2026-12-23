@@ -11,7 +11,7 @@ Usage as CLI:
 
 import os
 import subprocess
-import sqlite3
+from db import connect
 import sys
 import tempfile
 
@@ -112,6 +112,8 @@ def sync_item_to_repo(username, item_id):
     Incremental sync: write a single item to the user's bare repo.
     Call after creating or updating an item.
     """
+    if os.environ.get('LISTHUB_STAGING_ONLY') == '1':
+        return
     repo = _repo_path(username)
     if not os.path.isdir(repo):
         return
@@ -170,6 +172,8 @@ def remove_from_repo(username, file_path):
     Remove a single file from the user's bare repo.
     Call after deleting an item.
     """
+    if os.environ.get('LISTHUB_STAGING_ONLY') == '1':
+        return
     repo = _repo_path(username)
     if not os.path.isdir(repo):
         return
@@ -217,6 +221,8 @@ def sync_user_repo(username):
     Removes orphaned .md files that don't correspond to DB items.
     Preserves non-.md files.
     """
+    if os.environ.get('LISTHUB_STAGING_ONLY') == '1':
+        return
     repo = _repo_path(username)
     if not os.path.isdir(repo):
         print(f'  No repo found for {username}, skipping')
@@ -325,8 +331,7 @@ def _get_item_with_tags(item_id):
         pass
 
     # Outside Flask context -- use direct DB connection
-    conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row
+    conn = connect()
     try:
         item = conn.execute("SELECT * FROM item WHERE id = ?", (item_id,)).fetchone()
         if not item:
@@ -341,8 +346,7 @@ def _get_item_with_tags(item_id):
 
 def _get_all_items_for_user(username):
     """Get all items for a user with tags. Direct DB connection."""
-    conn = sqlite3.connect(DB_PATH)
-    conn.row_factory = sqlite3.Row
+    conn = connect()
 
     try:
         user = conn.execute(
@@ -376,8 +380,7 @@ if __name__ == '__main__':
         usernames = sys.argv[1:]
     else:
         # Sync all users
-        conn = sqlite3.connect(DB_PATH)
-        conn.row_factory = sqlite3.Row
+        conn = connect()
         users = conn.execute("SELECT username FROM user ORDER BY username").fetchall()
         usernames = [u['username'] for u in users]
         conn.close()
