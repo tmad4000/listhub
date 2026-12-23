@@ -9,6 +9,19 @@ jobs:
   source:
     if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
     runs-on: [self-hosted, linux, gcp]
+    services:
+      postgres:
+        image: postgres:17.6
+        env:
+          POSTGRES_DB: listhub_test
+          POSTGRES_PASSWORD: fixture-only
+        ports:
+          - 5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d listhub_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -21,3 +34,5 @@ jobs:
           echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
       - run: python -m compileall -q app.py auth.py db.py ideaflow_auth.py
       - run: python -m unittest discover -s tests -v
+        env:
+          LISTHUB_DATABASE_URL: postgres://postgres:fixture-only@127.0.0.1:${{ job.services.postgres.ports['5432'] }}/listhub_test
