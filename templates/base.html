@@ -7,10 +7,19 @@
     <title>{% block title %}ListHub{% endblock %}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=5">
     <link rel="stylesheet" href="{{ url_for('static', filename='sidebar.css') }}?v=11-featured">
-    <meta name="description" content="ListHub - A publishing and sharing layer for notes, lists, and knowledge. Agent-native REST API for programmatic access. Register, create, search, and collaborate.">
+    <meta name="description" content="{% block description %}ListHub - A publishing and sharing layer for notes, lists, and knowledge. Agent-native REST API for programmatic access. Register, create, search, and collaborate.{% endblock %}">
+    <meta property="og:site_name" content="ListHub">
+    <meta property="og:type" content="{% block og_type %}website{% endblock %}">
+    <meta property="og:title" content="{% block og_title %}{{ self.title() }}{% endblock %}">
+    <meta property="og:description" content="{{ self.description() }}">
+    <meta property="og:url" content="{{ public_url }}{{ request.path }}">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="{{ self.og_title() }}">
+    <meta name="twitter:description" content="{{ self.description() }}">
     <link rel="api" href="/api/docs" title="API Documentation">
     <link rel="alternate" type="text/plain" href="/llms.txt" title="LLM-readable site description">
     <script defer src="{{ url_for('static', filename='webmcp.js') }}"></script>
+<script async src="https://analytics.ideaflow.app/ideaflow.js" data-product="listhub" data-respect-dnt="true" data-privacy="strict"></script>
 </head>
 <body class="has-sidebar">
     <header class="header">
@@ -74,6 +83,7 @@
                 <a href="/llms.txt">llms.txt</a>
                 &middot;
                 <a href="/api/docs#webmcp" style="color: #bc8cff;" title="WebMCP enabled — Chrome 146+ browser agents can call ListHub tools directly via navigator.modelContext">&#x2726; WebMCP</a>
+                &middot; <span id="wit-feedback-mount"></span>
             </footer>
         </main>
     </div>
@@ -87,5 +97,6 @@
     });
     </script>
     <script src="{{ url_for('static', filename='sidebar.js') }}?v=1"></script>
+<script defer src="https://worldissuetracker.com/widget/wit-feedback.js" data-tracker-slug="listhub-feedback" data-app="ListHub" data-mode="feedback" data-mount-selector="#wit-feedback-mount" data-trigger="tab" data-label="Send feedback"></script>
 </body>
 </html>

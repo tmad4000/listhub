@@ -9,6 +9,10 @@ Agent-native list and note publishing platform.
 
 ListHub is a place to create, share, and publish lists, notes, and documents. It has a REST API and two-way git sync, making it usable by both humans and AI agents.
 
+## Feedback
+
+Use **Send feedback** in the shared footer to file an issue on the public ListHub Feedback board in World Issue Tracker. The widget attaches the current page URL and browser/device context; list content is not attached automatically. Feedback is publicly readable, so review private page URLs before sending. This external feedback route does not change the ListHub API.
+
 ## Quick Start
 
 ### Web
@@ -78,6 +82,7 @@ git push
 | Explore public items | n/a | ✅ |
 | User profile page | n/a | ✅ |
 | People directory | n/a | ✅ |
+| Link previews (og/twitter meta per item; private items neutral or 404) | n/a | ✅ |
 | **Auth** | | |
 | Register (local) | ✅ | ✅ |
 | Login via Ideaflow ID (OIDC, silent SSO, explicit account link) | n/a | ✅ |
