@@ -45,6 +45,7 @@ def init_db():
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA foreign_keys=ON")
 
+    conn.execute('CREATE TABLE IF NOT EXISTS issuer_browser_sessions(key_hash TEXT PRIMARY KEY,user_id TEXT NOT NULL,binding TEXT NOT NULL,expires_at BIGINT NOT NULL);')
     conn.executescript("""
     CREATE TABLE IF NOT EXISTS user (
         id TEXT PRIMARY KEY,

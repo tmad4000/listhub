@@ -85,7 +85,7 @@ git push
 | Link previews (og/twitter meta per item; private items neutral or 404) | n/a | ✅ |
 | **Auth** | | |
 | Register (local) | ✅ | ✅ |
-| Login via Ideaflow ID (OIDC, silent SSO, explicit account link) | n/a | ✅ |
+| Login via Ideaflow ID (OIDC, silent SSO, explicit account link and receipt-bound global sign-out) | n/a | ✅ |
 | Login via Noos OAuth (explicit authenticated linking) | n/a | ✅ |
 | Login via local password | n/a | ✅ (fallback) |
 | Create/list/revoke API key | ✅ (revoke is session-only, see listhub-bnr) | ✅ |

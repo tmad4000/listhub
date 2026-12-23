@@ -89,6 +89,8 @@
 <ul>
     <li><code>POST /auth/ideaflow/link</code> — start an Ideaflow identity connection (requires Ideaflow configuration).</li>
     <li><code>POST /auth/noos/login</code> — start a Noos identity connection.</li>
+    <li><code>GET /auth/ideaflow/session</code> returns the current browser account. Authenticated sessions expose a sign-out marker.</li>
+    <li><code>POST /auth/ideaflow/logout</code> signs out of Ideaflow and ListHub. The account form sends the CSRF token and the marker. Set <code>scope=local</code> to sign out of ListHub alone.</li>
     <li><code>GET /auth/ideaflow/switch-account</code> — leave the ListHub session and start the provider account chooser (requires Ideaflow configuration).</li>
 </ul>
 <p>For git access (clone/push) without a local password, create an API key in Settings and use it as your git password.</p>
